@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coberturas · Edición masiva</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f5fa; color: #182443; font: 15px/1.5 system-ui, sans-serif }
+  header { background: #172344; color: white; padding: 14px max(24px, calc((100% - 1220px)/2)); display: flex; gap: 16px; align-items: baseline }
+  header strong { font-size: 22px } header span { color: #c6d1ed }
+  main { max-width: 1268px; margin: auto; padding: 28px 24px 60px }
+  h1, h2 { margin: 0 } h1 { font-size: 34px; letter-spacing: -1px } h2 { font-size: 21px }
+  p { margin: 6px 0 16px; color: #536078 }
+  .card { background: white; border: 1px solid #dce2ef; border-radius: 14px; margin-top: 20px }
+  .filters, .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); padding: 16px }
+  label { font-weight: 650; font-size: 13px }
+  input:not([type=checkbox]), select { display: block; width: 100%; margin-top: 5px; border: 1px solid #bfc9dc; border-radius: 8px; padding: 9px 10px; background: white; color: inherit; font: inherit }
+  input[type=checkbox] { width: 17px; height: 17px; accent-color: #4239cc; vertical-align: middle }
+  button { border: 1px solid #c9d1e1; border-radius: 8px; padding: 8px 12px; font: inherit; font-weight: 650; background: white; color: inherit; cursor: pointer }
+  button.primary { background: #4239cc; color: white; border-color: #4239cc }
+  button:disabled { opacity: .55; cursor: default }
+  :focus-visible { outline: 3px solid #635bff; outline-offset: 2px }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; background: #eef0ff; border-radius: 13px 13px 0 0 }
+  .bar strong, .actions span { margin-right: auto }
+  .table-wrap { overflow-x: auto }
+  table { width: 100%; border-collapse: collapse; font-size: 13px }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e9f2 }
+  thead { background: #f8f9fd }
+  tr.group { background: #eff2f9 } tr.group th { font-size: 14px }
+  .tag { color: #475473; background: #e0e6f5; padding: 3px 8px; border-radius: 20px; font-size: 11px; margin-left: 8px }
+  .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+  .selected { background: #f4f3ff }
+  .group-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
+  #extras > label { display: block; margin-top: 12px }
+  #extraStores label { display: block; padding: 6px 0 }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px }
+  #status { min-height: 24px; margin: 12px 0 0 }
+  dialog { width: min(760px, calc(100% - 24px)); max-height: 90vh; border: 1px solid #cad3e6; border-radius: 15px; padding: 24px; color: inherit }
+  dialog::backdrop { background: #141b36aa }
+  dialog .fields { padding: 0; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); margin-top: 16px }
+  #preview { max-height: 38vh; overflow: auto; margin-top: 12px }
+  #error { color: #a21933 }
+  :root { accent-color: #274bd8; color-scheme: light }
+  [hidden] { display: none !important }
+  body { background: #f6f8fc; color: #17223b; font-size: 14px }
+  body > header { background: #fff; color: #17223b; border-bottom: 1px solid #e3e8f2; align-items: center }
+  header strong { color: #2447ca; letter-spacing: -.8px }
+  header span { color: #52617a; border-left: 1px solid #dce2ed; padding-left: 16px }
+  main { max-width: 1440px; padding-top: 32px }
+  .page-heading, .results-heading, .filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+  .page-heading { margin-bottom: 22px }
+  .page-heading p { margin: 2px 0 0; font-size: 13px }
+  .heading-actions { display: flex; flex-wrap: wrap; gap: 8px }
+  .workspace { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 20px; align-items: start }
+  .workspace .card { margin: 0; border-radius: 12px; box-shadow: 0 2px 5px #18295608 }
+  .filters { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; padding: 16px }
+  .filter-heading h2 { font-size: 16px }
+  button.subtle { background: transparent; color: #2447b9; border-color: transparent }
+  button.subtle:hover { background: #eff3ff }
+  button.primary { background: #274bd8; border-color: #274bd8 }
+  button.primary:hover { background: #1e3db9 }
+  button { font-size: 13px }
+  .results-heading { padding: 16px 18px; min-height: 68px }
+  .results-heading h2 { font-size: 18px }
+  #resultsCount { display: block; margin-top: 2px; color: #52617a; font-size: 13px }
+  .bar { border-radius: 0; background: #eaf0ff; border-top: 1px solid #dce5ff; padding: 10px 18px }
+  .results-table { min-width: 740px }
+  .results-table th, .results-table td { padding: 10px 12px }
+  .results-table th:first-child, .results-table td:first-child { width: 44px; text-align: center }
+  .results-table thead { background: #f5f7fb; color: #495870 }
+  tr.group { background: #fbfcff }
+  tr.group th { font-size: 13px }
+  .zone-name { border: 0; background: none; padding: 4px 0; text-align: left; color: #17223b }
+  .zone-name:hover { color: #2447b9 }
+  .zone-chevron { display: inline-block; width: 17px; color: #52617a }
+  .zone-meta { color: #55647c; font-size: 12px; font-weight: 400; margin-left: 6px }
+  .warehouse-name { font-weight: 550 }
+  #status:empty { display: none }
+  #status { background: #e8f5ee; color: #174f37; border-radius: 8px; margin: 0 0 12px; padding: 8px 12px }
+  @media (max-width: 820px) {
+    .workspace { grid-template-columns: 1fr }
+    .filters { grid-template-columns: repeat(auto-fit,minmax(145px,1fr)) }
+    .filter-heading { grid-column: 1 / -1 }
+  }
+  body > header { background: #172654; color: #fff; border-bottom: 3px solid #6278ff }
+  header strong { color: #fff }
+  header span { color: #d6e0ff; border-color: #64739b }
+  .workspace { grid-template-columns: minmax(0, 1fr) }
+  .filters { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px 16px; border-top: 3px solid #6c7ef0 !important }
+  .filter-heading { grid-column: 1 / -1 }
+  .results-tools { display:flex; flex-wrap:wrap; gap:8px }
+  .zone-meta { color:#334d87 }
+  .companies-cell { background:#f0f4ff; padding:14px 16px !important; text-align:left !important }
+  .companies-heading { margin:0 0 9px; font-weight:650; color:#22356b }
+  .benefit-context { color:#52617a; font-size:12px; margin:0; padding:0 18px 12px }
+  .company-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px }
+  .company { background:white; border:1px solid #dce5fc; border-radius:8px; padding:9px 11px; display:flex; gap:8px; align-items:center; justify-content:space-between }
+  .company small { display:block; color:#52617a }
+  .benefit { border-radius:20px; font-size:11px; font-weight:700; padding:3px 8px; background:#ddf2e9; color:#145a40 }
+  .benefit.vip { background:#e8e4ff; color:#4e30a3 }
+  body { background:#f3f5fc }
+  body > header { border:0; background:#101c42; padding-inline:max(24px,calc((100% - 1392px)/2)) }
+  .page-heading { position:relative; padding:26px 28px; border-radius:18px; overflow:hidden;
+    background:radial-gradient(ellipse at 92% 10%,#5957ce 0,transparent 57%),linear-gradient(115deg,#19275f,#263f9d);
+    color:white; box-shadow:0 8px 26px #253e9726 }
+  .page-heading h1 { font-size:40px; letter-spacing:-1.6px; line-height:1.1 }
+  .page-heading p { margin-top:7px; color:#dbe3ff }
+  .heading-actions button { background:#ffffff19; color:white; border-color:#ffffff60 }
+  .heading-actions button:hover { background:#ffffff30 }
+  .heading-actions button.primary { background:#ddf6ed; color:#174a3e; border-color:#ddf6ed }
+  .heading-actions button.primary:hover { background:#fff }
+  .filters { padding:18px 20px; border-top:1px solid #dce2ef !important; gap:12px 18px }
+  .filters label { color:#33446b }
+  .results-heading { background:#fff; border-radius:12px 12px 0 0 }
+  .results-table thead { background:#eaf0fc; color:#2f457b }
+  .results-table tr.group th { border-left:3px solid #a5b7ff }
+  .results-table tr.group:hover { background:#f1f5ff }
+  .results-table td.money { color:#263758 }
+  .bulk-context { margin:0 0 10px; padding:10px 12px; background:#eef3ff; border-radius:8px; color:#293f7e }
+  .bar { position:sticky; top:0; z-index:2; box-shadow:0 5px 12px #1f367214; border-bottom:1px solid #c7d6ff }
+  #scope { margin:12px 0 16px; padding:10px 12px; border:1px solid #d8e3ff; background:#f0f5ff; border-radius:8px; color:#2b457f }
+  #scope strong { display:block; color:#172d63 }
+  .pricing-group th { background:#f5f7fe; color:#54668d; font-size:11px; font-weight:600; text-align:center }
+  .pricing-group th + th { border-left:1px solid #dce5f7 }
+  #dragMode[aria-pressed="true"] { background:#e6edff; color:#233ba8 }
+  .drag-enabled [data-coverage-row] { cursor:crosshair; user-select:none }
+  .drag-enabled [data-coverage-row] > * { touch-action:none }
+  .results-table tr[data-coverage-row].drag-preview { background:#dbe6ff }
+  .results-table tr[data-coverage-row].drag-preview td:first-child { box-shadow:inset 4px 0 #4366e5 }
+  .results-table tr[data-coverage-row].drag-remove { background:#fff0ef }
+  .results-table tr[data-coverage-row].drag-remove td:first-child { box-shadow:inset 4px 0 #ae4b51 }
+  #preview thead { position:sticky; top:0; background:#eaf0fc }
+  #preview td strong { color:#1c478f }
+  #editor { width:min(870px,calc(100% - 24px)); padding:0; box-shadow:0 28px 85px #101e5140 }
+  #editForm > h2 { padding:20px 24px 0 }
+  #editForm > #scope { margin-inline:24px }
+  #inputPanel, #editForm > #error { margin-inline:24px }
+  #preview { margin:0; padding:0 24px; max-height:min(50vh,480px) }
+  #editForm > .actions { margin:0; padding:14px 24px; background:#f6f8fe; border-top:1px solid #e3e9f5 }
+  #changeCount { color:#445374; font-size:13px }
+  .review-group th { background:#edf2ff; padding:9px 12px; color:#20376e }
+  .review-group span { font-weight:400; margin-left:8px; color:#52617a }
+  .review-group + tr th { color:#32446b }
+  .review-up { color:#734016; background:#fff2dc }
+  .review-down { color:#1b5a43; background:#e2f4eb }
+  .review-delta { display:inline-block; min-width:58px; margin-left:8px; border-radius:6px; padding:2px 5px; text-align:center; font-size:11px }
+  .review-value { display:inline-block; min-width:72px }
+  .company-summary { margin:0 0 10px; color:#52617a; font-size:12px }
+  .pager { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 18px }
+  .pager label { display:flex; align-items:center; gap:8px }
+  .pager select { width:auto; margin:0; padding:5px 8px }
+  #pageRange { color:#52617a; margin-right:auto; font-size:13px }
+  @media (max-width:540px) {
+    #editForm > h2, #editForm > .actions, #preview { padding-inline:14px }
+    #editForm > #scope, #inputPanel, #editForm > #error { margin-inline:14px }
+    .review-delta { display:block; margin:4px 0 0 auto; width:fit-content }
+  }
+  @media (max-width: 760px) {
+    .filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .page-heading { padding:20px }
+    .page-heading h1 { font-size:34px }
+  }
+  body { background:#f4f6fb }
+  body > header { padding-block:10px; border-bottom:0 }
+  header strong { font-size:20px }
+  main { padding-top:24px }
+  .page-heading { min-height:110px; padding:22px 26px; margin-bottom:18px;
+    background:linear-gradient(108deg,#182a5c 0%,#253e8e 70%,#3c52a2 100%); border-radius:14px }
+  .page-heading h1 { font-size:36px }
+  .heading-actions button { padding:9px 14px }
+  .heading-actions button.primary { background:#fff; color:#233e8a; border-color:#fff }
+  .heading-actions button.primary:hover { background:#e8efff }
+  .workspace { gap:16px }
+  .filters { display:block; padding:0 }
+  .filter-heading { padding:11px 18px; border-bottom:1px solid #e7ebf5 }
+  .filter-line { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px 16px; padding:13px 18px }
+  .store-filters { border-top:1px solid #edf0f8; background:#fafbfe; border-radius:0 0 12px 12px }
+  .store-filters summary { cursor:pointer; padding:10px 18px; color:#2447b9; font-weight:650; font-size:13px }
+  .store-filters .filter-line { grid-template-columns:repeat(2,minmax(0,290px)); padding-top:0 }
+  #storeFilterSummary { margin-left:8px; font-weight:500; color:#43557d }
+  .results-search { flex:1 1 205px; max-width:280px }
+  .results-search input { margin-top:0 }
+  .filter-line select, .filter-line input { border-color:#d0d9ec; background:#fff; min-height:37px; font-weight:500 }
+  .filter-line select:disabled { background:#edf1f8; color:#546583 }
+  .results-heading { padding-block:13px }
+  .results-table thead { background:#f0f4ff }
+  .results-table .pricing-group th { padding-block:6px; background:#e8efff; text-align:right; color:#3c5287 }
+  .results-table .pricing-group th:first-child { text-align:left }
+  .results-table tr.group { background:#f6f8fe }
+  .results-table tr.group th { border-left:0 }
+  .results-table tr.group td:first-child { border-left:3px solid #9eaff0 }
+  .results-table tr[data-coverage-row]:not(.selected):hover { background:#f5f8ff }
+  .results-table tr[data-coverage-row].selected td:first-child { box-shadow:inset 3px 0 #365bd9 }
+  .zone-name { font-size:14px }
+  .zone-meta { display:inline-block; margin-left:9px; color:#466098 }
+  .group-actions .subtle { padding:5px 8px; font-size:12px }
+  .company { padding:12px; min-height:57px }
+  .pager { border-radius:0 0 12px 12px; background:#fafbff }
+  #editor { border:0 }
+  #editForm > h2 { font-size:24px }
+  #mode { max-width:340px }
+  #inputPanel .fields { gap:14px; padding:14px; background:#f5f7fd; border-radius:10px }
+  #inputPanel .fields input { border-color:#cbd6ec }
+  @media (max-width: 760px) {
+    .filter-line { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px 14px }
+    .store-filters .filter-line { grid-template-columns:repeat(auto-fit,minmax(135px,1fr)) }
+    .page-heading { padding:18px 20px }
+    .page-heading h1 { font-size:30px }
+  }
+</style>
+<header><strong>Aliclik</strong><span>Gestión de rutas</span></header>
+<main>
+  <div class="page-heading">
+    <div><h1>Coberturas</h1><p>Maqueta con datos ficticios</p></div>
+    <div class="heading-actions">
+      <button id="tutorial" type="button">Ver tutorial</button>
+      <button id="addCoverage" type="button" class="primary">Agregar cobertura</button>
+    </div>
+  </div>
+  <div class="workspace">
+  <aside class="card filters" aria-labelledby="filtersTitle">
+    <div class="filter-heading"><h2 id="filtersTitle">Filtros</h2><button id="resetFilters" type="button" class="subtle">Limpiar</button></div>
+    <div class="filter-line">
+    <label>Courier<select id="courier"></select></label>
+    <label>Departamento<select id="department"></select></label>
+    <label>Provincia<select id="province"></select></label>
+    <label>Distrito<select id="district"></select></label>
+    <label>Almacén<select id="warehouse"></select></label>
+    </div>
+    <details class="store-filters">
+      <summary>Filtros de tiendas<span id="storeFilterSummary"></span></summary>
+      <div class="filter-line">
+        <label>Tienda<input id="store" type="search" list="storeOptions" placeholder="Buscar tienda por nombre o ID"></label>
+        <datalist id="storeOptions"></datalist>
+        <label>Beneficio de tienda<select id="benefit"><option value="">Sin filtro</option><option value="premium">Solo Premium</option><option value="vip">Solo VIP</option></select></label>
+      </div>
+    </details>
+  </aside>
+  <div>
+  <p id="status" role="status"></p>
+  <section class="card" aria-label="Coberturas por almacén">
+    <div class="results-heading">
+      <div><h2>Zonas y almacenes</h2><span id="resultsCount"></span></div>
+      <div class="results-search"><input id="search" type="search" aria-label="Buscar zona por nombre" placeholder="Buscar zona por nombre"></div>
+      <div class="results-tools">
+        <button id="dragMode" type="button" class="subtle" aria-pressed="false" aria-describedby="dragHelp">Seleccionar para editar</button>
+        <button id="editFiltered" type="button" class="primary">Editar resultados filtrados</button>
+        <button id="undo" type="button" class="subtle" hidden>Deshacer último cambio</button>
+      </div>
+    </div>
+    <p id="benefitContext" class="benefit-context" hidden></p>
+    <p id="dragHelp" hidden style="margin:0 18px 12px">Abre una zona y marca los almacenes con las casillas o pasando el mouse por las filas mientras mantienes presionado el botón. Luego pulsa Editar selección.</p>
+    <div class="bar" id="batchBar" hidden>
+      <strong id="selection" aria-live="polite"></strong>
+      <button id="clear" type="button" class="subtle">Quitar selección</button>
+      <button id="edit" type="button" class="primary">Editar selección</button>
+    </div>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr class="pricing-group"><th colspan="3">Cobertura por almacén</th><th colspan="2" scope="colgroup">Tarifas estándar</th><th colspan="2" scope="colgroup">Tarifas Premium del almacén</th><th scope="col">Reparto</th></tr>
+          <tr id="columns"></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Páginas de zonas">
+      <span id="pageRange" aria-live="polite"></span>
+      <label>Zonas por página<select id="pageSize">
+        <option>10</option><option selected>20</option><option>40</option><option>60</option><option>100</option><option value="all">Todas</option>
+      </select></label>
+      <button id="prevPage" type="button">Anterior</button>
+      <label>Página<select id="pageNumber"></select></label>
+      <button id="nextPage" type="button">Siguiente</button>
+    </nav>
+  </section>
+  </div>
+  </div>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="editForm">
+    <h2 id="editorTitle">Editar tarifas</h2>
+    <p id="scope"></p>
+    <div id="inputPanel">
+      <label>Tipo de ajuste
+        <select id="mode">
+          <option value="fixed">Poner un precio nuevo (S/)</option>
+          <option value="amount">Sumar o restar un importe (S/)</option>
+          <option value="percent">Subir o bajar por porcentaje (%)</option>
+        </select>
+      </label>
+      <div id="fields" class="fields"></div>
+      <p id="modeHelp"></p>
+    </div>
+    <div id="preview" tabindex="0" aria-label="Cambios por zona y almacén" hidden></div>
+    <p id="error" role="alert"></p>
+    <div class="actions">
+      <span id="changeCount"></span>
+      <button id="cancel" type="button">Cancelar</button>
+      <button id="back" type="button" hidden>Volver a editar</button>
+      <button id="review" type="submit" class="primary">Revisar cambios</button>
+      <button id="apply" type="button" class="primary" hidden>Aplicar cambios</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="extras" aria-labelledby="extraTitle">
+  <h2 id="extraTitle"></h2>
+  <p id="extraDescription"></p>
+  <form id="extraForm">
+    <div id="extraFields" class="fields"></div>
+      <div id="extraStores"></div>
+    <p id="extraError" role="alert"></p>
+    <div class="actions">
+      <button id="closeExtra" type="button">Cerrar</button>
+      <button id="saveExtra" type="submit" class="primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  const fields = [
+    ['delivery', 'Entrega'], ['return', 'Devolución'], ['premiumDelivery', 'Entrega Premium'],
+    ['premiumReturn', 'Devolución Premium'], ['motor', 'Motorizado']
+  ];
+  const zones = [
+    ['Lima', 'Lima', '', 'Departamento'], ['Lima Metropolitana', 'Lima', 'Lima', 'Provincia'],
+    ['Ate', 'Lima', 'Lima', 'Distrito'], ['Barranco', 'Lima', 'Lima', 'Distrito'],
+    ['Áncash', 'Áncash', '', 'Departamento'], ['Santa', 'Áncash', 'Santa', 'Provincia'],
+    ['Chimbote', 'Áncash', 'Santa', 'Distrito'], ['Abancay', 'Apurímac', 'Abancay', 'Distrito'],
+    ['Apurímac', 'Apurímac', '', 'Departamento'], ['Andahuaylas', 'Apurímac', 'Andahuaylas', 'Provincia'],
+    ['Talavera', 'Apurímac', 'Andahuaylas', 'Distrito'], ['Miraflores', 'Lima', 'Lima', 'Distrito'],
+    ['San Juan de Lurigancho', 'Lima', 'Lima', 'Distrito'], ['Huaral', 'Lima', 'Huaral', 'Provincia'],
+    ['Aucallama', 'Lima', 'Huaral', 'Distrito'], ['Casma', 'Áncash', 'Casma', 'Provincia'],
+    ['Comandante Noel', 'Áncash', 'Casma', 'Distrito'],
+    ['Piura', 'Piura', '', 'Departamento'], ['Sullana', 'Piura', 'Sullana', 'Provincia'],
+    ['Bellavista', 'Piura', 'Sullana', 'Distrito'], ['26 de Octubre', 'Piura', 'Piura', 'Distrito'],
+    ['Arequipa', 'Arequipa', '', 'Departamento'], ['Camaná', 'Arequipa', 'Camaná', 'Provincia'],
+    ['Samuel Pastor', 'Arequipa', 'Camaná', 'Distrito'], ['Cerro Colorado', 'Arequipa', 'Arequipa', 'Distrito'],
+    ['Cusco', 'Cusco', '', 'Departamento'], ['Urubamba', 'Cusco', 'Urubamba', 'Provincia'],
+    ['Ollantaytambo', 'Cusco', 'Urubamba', 'Distrito'], ['San Sebastián', 'Cusco', 'Cusco', 'Distrito'],
+    ['Junín', 'Junín', '', 'Departamento'], ['Huancayo', 'Junín', 'Huancayo', 'Provincia'],
+    ['El Tambo', 'Junín', 'Huancayo', 'Distrito'], ['Chilca', 'Junín', 'Huancayo', 'Distrito'],
+    ['Ucayali', 'Ucayali', '', 'Departamento'], ['Coronel Portillo', 'Ucayali', 'Coronel Portillo', 'Provincia'],
+    ['Yarinacocha', 'Ucayali', 'Coronel Portillo', 'Distrito'], ['Callería', 'Ucayali', 'Coronel Portillo', 'Distrito']
+  ];
+  const couriers = ['ALIDRIVER', 'OmniGo!', 'AutoEcom Logistic'];
+  const warehouses = ['Almacén Norte', 'Almacén Central', 'Almacén Sur', 'Almacén Costa',
+    'Centro de Distribución Andino', 'Almacén Pacífico', 'Punto Logístico Este', 'Almacén Valle',
+    'Almacén Aeropuerto', 'Centro de Reparto Regional', 'Almacén Mercado', 'Almacén Express'];
+  const stores = [
+    {id:101, name:'Casa Nube'}, {id:102, name:'Tienda Brisa'},
+    {id:103, name:'Mercado Sol'}, {id:104, name:'Andes Shop'},
+    ...['Casa Laurel','Boutique Arena','Bazar Horizonte','Tienda Quipu','Mercado Cedro',
+      'Estudio Lino','Casa Marea','Ruta Verde','Punto Coral','Tienda Jacarandá',
+      'Bazar Nativo','Casa Lucero','Taller Naranja','Mercado Río','Manos del Valle',
+      'Tienda Cobre','Casa Mirador','Norte Urbano','Bazar Violeta','Tienda Altamar'
+    ].map((name,index) => ({id:105 + index,name}))
+  ];
+  const records = couriers.flatMap((courier, carrier) => zones.flatMap(([zone, department, province, level], index) =>
+    warehouses.filter((_, warehouse) => (carrier + index + warehouse) % 4 !== 3 &&
+      (warehouse < 4 || (warehouse + index * 2 + carrier) % 5 < index % 4 + 1)).map((warehouse, item) => ({
+      id: carrier * 10000 + index * 100 + item, courier, zone, department, province, level, warehouse,
+      delivery: 14 + (index % 9) + (item % 3 === 2 ? .5 : 0), return: 8 + (item % 5),
+      premiumDelivery: 12 + (index % 9), premiumReturn: 6 + (item % 5) * .5,
+      motor: 9 + carrier + (index % 3), days: index % 4 + 1
+    }))
+  ));
+  const byId = id => document.getElementById(id);
+  const selected = new Set();
+  const currency = new Intl.NumberFormat('es-PE', {style:'currency', currency:'PEN'});
+  const sort = values => [...new Set(values)].sort((a,b) => a.localeCompare(b,'es'));
+  const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let pending = [];
+  let lastChange = [];
+  let targets = [];
+  let nextId = couriers.length * 10000;
+  const groupKey = row => row.courier + ' · ' + row.zone;
+  const expanded = new Set([groupKey(records[0])]);
+  const companyPanels = new Set();
+  let page = 1;
+  const benefits = new Map();
+  records.forEach(row => {
+    const key = groupKey(row);
+    if (benefits.has(key)) return;
+    const zoneIndex = Math.floor((row.id % 10000) / 100);
+    const carrierIndex = Math.floor(row.id / 10000);
+    const seed = zoneIndex + carrierIndex * 3;
+    const count = seed % 5 === 0 ? 0 : 3 + (seed % 8);
+    benefits.set(key, new Map(Array.from({length:count}, (_, index) => [
+      stores[(seed * 3 + index) % stores.length].id,
+      (seed + index) % 4 === 0 ? 'vip' : 'premium'
+    ])));
+  });
+  byId('storeOptions').replaceChildren(...stores.map(store => new Option(store.name + ' · ' + store.id)));
+
+  function options(id, values, all) {
+    const select = byId(id);
+    const previous = select.value;
+    select.replaceChildren(new Option(all, ''), ...values.map(value => new Option(value, value)));
+    if (values.includes(previous)) select.value = previous;
+  }
+
+  function visibleRows() {
+    const courier = byId('courier').value;
+    const department = byId('department').value;
+    const province = byId('province').value;
+    const district = byId('district').value;
+    const warehouse = byId('warehouse').value;
+    const query = normalize(byId('search').value.trim());
+    const filterCompanies = byId('store').value.trim() || byId('benefit').value;
+    return records.filter(row => (!courier || row.courier === courier) &&
+      (!department || row.department === department) && (!province || row.province === province) &&
+      (!district || (row.level === 'Distrito' && row.zone === district)) &&
+      (!warehouse || row.warehouse === warehouse) &&
+      normalize([row.zone, row.province, row.department].join(' ')).includes(query) &&
+      (!filterCompanies || visibleCompanies(groupKey(row)).length));
+  }
+
+  function visibleCompanies(key) {
+    const storeQuery = normalize(byId('store').value.trim());
+    const benefit = byId('benefit').value;
+    const assigned = benefits.get(key);
+    return stores.filter(store => {
+      const plan = assigned?.get(store.id);
+      return plan && (!benefit || plan === benefit) &&
+        normalize(store.name + ' · ' + store.id).includes(storeQuery);
+    });
+  }
+
+  function toggle(rows) {
+    const all = rows.every(row => selected.has(row.id));
+    rows.forEach(row => all ? selected.delete(row.id) : selected.add(row.id));
+    render();
+  }
+
+  function setCheck(input, rows, label) {
+    const count = rows.filter(row => selected.has(row.id)).length;
+    input.checked = rows.length > 0 && count === rows.length;
+    input.indeterminate = count > 0 && count < rows.length;
+    input.disabled = !rows.length;
+    input.setAttribute('aria-label', label);
+    input.onchange = () => toggle(rows);
+  }
+
+  function render() {
+    options('province', sort(records.filter(row => row.department === byId('department').value)
+      .map(row => row.province).filter(Boolean)), 'Todas');
+    byId('province').disabled = !byId('department').value;
+    options('district', sort(zones.filter(([,department,province,level]) =>
+      level === 'Distrito' && (!byId('department').value || department === byId('department').value) &&
+      (!byId('province').value || province === byId('province').value)).map(([name]) => name)), 'Todos');
+    const rows = visibleRows();
+    const allGroups = new Map();
+    rows.forEach(row => {
+      const key = groupKey(row);
+      if (!allGroups.has(key)) allGroups.set(key, []);
+      allGroups.get(key).push(row);
+    });
+    const pageSize = byId('pageSize').value === 'all' ? Math.max(allGroups.size, 1) : Number(byId('pageSize').value);
+    const pages = Math.max(1, Math.ceil(allGroups.size / pageSize));
+    page = Math.max(1, Math.min(page, pages));
+    const offset = (page - 1) * pageSize;
+    const groups = new Map([...allGroups].slice(offset, offset + pageSize));
+    const pageRows = [...groups.values()].flat();
+    byId('pageNumber').replaceChildren(...Array.from({length:pages}, (_,index) =>
+      new Option(`${index + 1} de ${pages}`, String(index + 1))));
+    byId('pageNumber').value = String(page);
+    byId('pageNumber').disabled = pages === 1;
+    byId('prevPage').disabled = page === 1;
+    byId('nextPage').disabled = page === pages;
+    byId('pageRange').textContent = allGroups.size
+      ? `Zonas ${offset + 1}–${offset + groups.size} de ${allGroups.size}` : 'Sin zonas';
+    byId('rows').innerHTML = [...groups].map(([key, items]) => {
+      const companies = visibleCompanies(key);
+      const open = companyPanels.has(key);
+      return `
+      <tr class="group"><td><input type="checkbox" data-group="${items[0].id}"></td>
+        <th colspan="7"><div class="group-actions"><span><button type="button" class="zone-name" data-expand="${items[0].id}" aria-expanded="${expanded.has(key)}">
+          <span class="zone-chevron" aria-hidden="true">${expanded.has(key) ? '▾' : '▸'}</span>${items[0].zone}</button>
+          <span class="zone-meta">${items[0].level} · ${items.length} ${items.length === 1 ? 'almacén' : 'almacenes'}${byId('courier').value ? '' : ' · ' + items[0].courier}</span></span>
+        <span>${companies.length ? `<button type="button" class="subtle" aria-expanded="${open}" data-companies="${items[0].id}">${open ? 'Ocultar' : 'Ver'} compañías (${companies.length})</button>` : ''}
+        <button type="button" class="subtle" data-premium="${items[0].id}">Gestionar beneficios de tiendas</button></span></div></th></tr>
+      ${open && companies.length ? `<tr><td colspan="8" class="companies-cell">
+        <p class="companies-heading">Beneficios de tiendas</p>
+        <p class="company-summary">Premium usa la tarifa del almacén. VIP permite precios de entrega y devolución propios de la tienda.</p>
+        <div class="company-grid">${companies.map(store => {
+          const vip = benefits.get(key).get(store.id) === 'vip';
+          return `<div class="company"><div><strong>${store.name}</strong><small>ID ${store.id}</small></div>
+            <span class="benefit ${vip ? 'vip' : ''}">${vip ? 'VIP' : 'Premium'}</span></div>`;
+        }).join('')}</div></td></tr>` : ''}
+      ${items.map(row => `<tr data-coverage-row="${row.id}" ${expanded.has(key) ? '' : 'hidden'} class="${selected.has(row.id) ? 'selected' : ''}">
+        <td><input type="checkbox" data-row="${row.id}"></td><th scope="row" class="warehouse-name">${row.warehouse}</th>
+        <td>${row.days}</td>${fields.map(([key]) => `<td class="money">${currency.format(row[key])}</td>`).join('')}</tr>`).join('')}
+    `; }).join('') || '<tr><td colspan="8">No hay coberturas para estos filtros.</td></tr>';
+    setCheck(byId('selectAll'), pageRows, 'Seleccionar coberturas de esta página');
+    byId('selectAll').title = 'Seleccionar coberturas de esta página';
+    groups.forEach((items,key) => setCheck(document.querySelector(`[data-group="${items[0].id}"]`), items, 'Seleccionar ' + key));
+    groups.forEach((items,key) => {
+      document.querySelector(`[data-premium="${items[0].id}"]`).onclick = () => editBenefits(key);
+      const companySelector = `[data-companies="${items[0].id}"]`;
+      const companyButton = document.querySelector(companySelector);
+      if (companyButton) companyButton.onclick = () => {
+        if (companyPanels.has(key)) companyPanels.delete(key);
+        else companyPanels.add(key);
+        render();
+        document.querySelector(companySelector)?.focus();
+      };
+      const selector = `[data-expand="${items[0].id}"]`;
+      document.querySelector(selector).onclick = () => {
+        if (expanded.has(key)) expanded.delete(key);
+        else expanded.add(key);
+        render();
+        document.querySelector(selector).focus();
+      };
+    });
+    const rowChecks = byId('rows').querySelectorAll('[data-row]');
+    pageRows.forEach((row,index) => setCheck(rowChecks[index], [row],
+      'Seleccionar ' + row.warehouse + ' en ' + row.zone + ', ' + row.courier));
+    const hidden = selected.size - rows.filter(row => selected.has(row.id)).length;
+    byId('resultsCount').textContent = `${allGroups.size} ${allGroups.size === 1 ? 'zona' : 'zonas'} · ${rows.length} ${rows.length === 1 ? 'cobertura' : 'coberturas'}`;
+    const otherPages = selected.size - hidden - pageRows.filter(row => selected.has(row.id)).length;
+    byId('selection').textContent = `${selected.size} ${selected.size === 1 ? 'cobertura seleccionada' : 'coberturas seleccionadas'}` +
+      (otherPages ? ` · ${otherPages} en otras páginas` : '') + (hidden ? ` · ${hidden} fuera del filtro` : '');
+    byId('batchBar').hidden = !selected.size;
+    byId('editFiltered').hidden = selected.size > 0;
+    byId('editFiltered').disabled = rows.length === 0;
+    const benefit = byId('benefit').value;
+    const store = byId('store').value.trim();
+    const activeStoreFilters = [store, benefit && byId('benefit').selectedOptions[0].textContent].filter(Boolean);
+    byId('storeFilterSummary').textContent = activeStoreFilters.length ? ' · ' + activeStoreFilters.join(' · ') : '';
+    byId('benefitContext').hidden = !benefit;
+    byId('benefitContext').textContent = benefit
+      ? `Mostrando zonas y compañías con beneficio ${benefit === 'vip' ? 'VIP' : 'Premium'}. La tabla conserva las tarifas de referencia de cada almacén.` : '';
+    byId('undo').hidden = !lastChange.length;
+    byId('edit').disabled = byId('clear').disabled = selected.size === 0;
+    byId('undo').disabled = lastChange.length === 0;
+  }
+
+  function showPreview(show) {
+    byId('inputPanel').hidden = byId('review').hidden = show;
+    byId('preview').hidden = byId('back').hidden = byId('apply').hidden = !show;
+    byId('error').textContent = '';
+    byId('editorTitle').textContent = show ? 'Revisar cambios de tarifa' : 'Editar tarifas de almacén';
+    byId('scope').hidden = show;
+    const increases = pending.filter(change => change.after > change.before).length;
+    const decreases = pending.length - increases;
+    const summary = [
+      `${new Set(pending.map(change => change.row.id)).size} coberturas`,
+      increases ? `${increases} ${increases === 1 ? 'aumento' : 'aumentos'}` : '',
+      decreases ? `${decreases} ${decreases === 1 ? 'reducción' : 'reducciones'}` : ''
+    ].filter(Boolean);
+    byId('changeCount').textContent = show ? summary.join(' · ') : '';
+    if (show) byId('preview').focus();
+  }
+
+  options('courier', couriers, 'Todos');
+  byId('courier').value = couriers[0];
+  options('department', sort(zones.map(zone => zone[1])), 'Todos');
+  options('warehouse', warehouses, 'Todos');
+  byId('columns').innerHTML = '<th><input type="checkbox" id="selectAll"></th><th>Almacén</th><th>Días</th>' +
+    fields.map(([,label]) => `<th class="money">${label}</th>`).join('');
+  byId('fields').innerHTML = fields.map(([key,label]) =>
+    `<label>${label}<input type="number" step="0.01" id="price-${key}" placeholder="Sin cambio"></label>`).join('');
+  function updateModeHelp() {
+    const mode = byId('mode').value;
+    const instruction = {
+      fixed: 'Si escribes 18 en Entrega, el precio final será S/ 18 para todas las coberturas del lote.',
+      amount: 'Escribe cuánto sumar o restar al precio actual. Por ejemplo, -2 reduce la tarifa en S/ 2.',
+      percent: 'Escribe el porcentaje de ajuste. Por ejemplo, -10 reduce la tarifa en 10 %.'
+    };
+    byId('modeHelp').textContent = instruction[mode] + ' Los campos vacíos conservan su precio.';
+    fields.forEach(([key]) => {
+      const input = byId('price-' + key);
+      if (mode === 'fixed') input.min = '0';
+      else input.removeAttribute('min');
+    });
+  }
+  byId('mode').onchange = updateModeHelp;
+  for (const id of ['courier', 'department', 'province', 'district', 'warehouse']) byId(id).onchange = () => {
+    if (id === 'department') byId('province').value = '';
+    if (id === 'department' || id === 'province') byId('district').value = '';
+    resetPage();
+  };
+  function resetPage() { page = 1; render(); }
+  byId('search').oninput = resetPage;
+  byId('store').oninput = resetPage;
+  byId('benefit').onchange = resetPage;
+  byId('pageSize').onchange = resetPage;
+  byId('pageNumber').onchange = () => { page = Number(byId('pageNumber').value); render(); };
+  byId('prevPage').onclick = () => { page--; render(); };
+  byId('nextPage').onclick = () => { page++; render(); };
+  byId('resetFilters').onclick = () => {
+    ['courier','department','province','district','warehouse','search','store','benefit'].forEach(id => byId(id).value = '');
+    resetPage();
+  };
+  byId('clear').onclick = () => { selected.clear(); render(); };
+  const tableRows = byId('rows');
+  let drag = null;
+  function stopDrag() {
+    drag?.rows.forEach(row => {
+      row.classList.remove('drag-preview', 'drag-remove');
+      row.querySelector('[data-row]').checked = selected.has(Number(row.dataset.coverageRow));
+    });
+    drag = null;
+  }
+  function setDragMode(on) {
+    stopDrag();
+    byId('dragMode').setAttribute('aria-pressed', String(on));
+    byId('dragMode').textContent = on ? 'Terminar de seleccionar' : 'Seleccionar para editar';
+    byId('dragHelp').hidden = !on;
+    tableRows.classList.toggle('drag-enabled', on);
+  }
+  function dragRange() {
+    return drag.rows.slice(Math.min(drag.start, drag.end), Math.max(drag.start, drag.end) + 1);
+  }
+  function showDragRange() {
+    const range = new Set(dragRange());
+    drag.rows.forEach(row => {
+      const inRange = range.has(row);
+      row.classList.toggle('drag-preview', inRange && !drag.remove);
+      row.classList.toggle('drag-remove', inRange && drag.remove);
+      row.querySelector('[data-row]').checked = inRange ? !drag.remove : selected.has(Number(row.dataset.coverageRow));
+    });
+  }
+  byId('dragMode').onclick = () => setDragMode(byId('dragHelp').hidden);
+  tableRows.addEventListener('pointerdown', event => {
+    if (byId('dragHelp').hidden || event.button !== 0 || event.target.closest('input,button')) return;
+    const row = event.target.closest('[data-coverage-row]');
+    if (!row) return;
+    const rows = [...tableRows.querySelectorAll('[data-coverage-row]:not([hidden])')];
+    const start = rows.indexOf(row);
+    drag = {rows, start, end:start, pointer:event.pointerId, remove:selected.has(Number(row.dataset.coverageRow))};
+    event.preventDefault();
+    showDragRange();
+  });
+  document.addEventListener('pointermove', event => {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-coverage-row]');
+    const end = drag.rows.indexOf(row);
+    if (end < 0 || end === drag.end) return;
+    drag.end = end;
+    showDragRange();
+  });
+  document.addEventListener('pointerup', event => {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    dragRange().forEach(row => {
+      const id = Number(row.dataset.coverageRow);
+      if (drag.remove) selected.delete(id);
+      else selected.add(id);
+    });
+    stopDrag();
+    render();
+  });
+  document.addEventListener('pointercancel', stopDrag);
+  window.addEventListener('blur', stopDrag);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setDragMode(false);
+  });
+  function startEdit(rows, title) {
+    if (!rows.length) return;
+    targets = rows;
+    byId('editForm').reset();
+    updateModeHelp();
+    const zoneCount = new Set(rows.map(groupKey)).size;
+    const warehouseCount = new Set(rows.map(row => row.warehouse)).size;
+    const couriers = sort(rows.map(row => row.courier)).join(', ');
+    const scopeTitle = document.createElement('strong');
+    scopeTitle.textContent = title;
+    byId('scope').replaceChildren(scopeTitle, document.createTextNode(
+      `${rows.length} ${rows.length === 1 ? 'cobertura' : 'coberturas'} · ${zoneCount} ${zoneCount === 1 ? 'zona' : 'zonas'} · ${warehouseCount} ${warehouseCount === 1 ? 'almacén' : 'almacenes'} · ${couriers}`
+    ));
+    pending = [];
+    showPreview(false);
+    byId('editor').showModal();
+  }
+  byId('edit').onclick = () => startEdit(records.filter(row => selected.has(row.id)), 'Coberturas seleccionadas');
+  byId('editFiltered').onclick = () => startEdit(visibleRows(), 'Todos los resultados del filtro');
+  byId('editForm').onsubmit = event => {
+    event.preventDefault();
+    if (!byId('preview').hidden) return;
+    const mode = byId('mode').value;
+    const inputs = fields.flatMap(([key,label]) => {
+      const input = byId('price-' + key);
+      return input.value === '' ? [] : [{key,label,value:input.valueAsNumber}];
+    });
+    const changes = targets.flatMap(row => inputs.map(({key,label,value}) => {
+      const before = row[key];
+      const raw = mode === 'fixed' ? value : mode === 'amount' ? before + value : before * (1 + value / 100);
+      return {row,key,label,before,after:Math.round((raw + Number.EPSILON) * 100) / 100,raw};
+    }));
+    if (changes.some(({raw,after}) => !Number.isFinite(after) || raw < 0)) {
+      byId('error').textContent = 'El ajuste genera un precio negativo o inválido. Corrige el valor y vuelve a revisar.';
+      return;
+    }
+    pending = changes.filter(({before,after}) => before !== after);
+    if (!pending.length) {
+      byId('error').textContent = 'Ingresa un ajuste que cambie al menos una tarifa.';
+      return;
+    }
+    const byCoverage = new Map();
+    pending.forEach(change => {
+      if (!byCoverage.has(change.row)) byCoverage.set(change.row, []);
+      byCoverage.get(change.row).push(change);
+    });
+    byId('preview').innerHTML =
+      '<table><thead><tr><th>Tarifa</th><th class="money">Actual</th><th class="money">Nueva</th></tr></thead><tbody>' +
+      [...byCoverage].map(([row, changes]) => `
+        <tr class="review-group"><th colspan="3">${row.warehouse}<span>${row.zone} · ${row.courier}</span></th></tr>
+        ${changes.map(({label,before,after}) => {
+          const rising = after > before;
+          const delta = currency.format(Math.abs(after-before));
+          return `<tr><th scope="row">${label}</th><td class="money">${currency.format(before)}</td>
+            <td class="money"><strong class="review-value">${currency.format(after)}</strong><span class="review-delta ${rising ? 'review-up' : 'review-down'}">${rising ? '+' : '−'}${delta}</span></td></tr>`;
+        }).join('')}`).join('') + '</tbody></table>';
+    showPreview(true);
+  };
+  byId('back').onclick = () => showPreview(false);
+  byId('cancel').onclick = () => byId('editor').close();
+  byId('apply').onclick = () => {
+    if (!pending.length) return;
+    pending.forEach(({row,key,after}) => row[key] = after);
+    lastChange = pending;
+    byId('status').textContent = `${pending.length} ajustes aplicados en la maqueta.`;
+    pending = [];
+    selected.clear();
+    byId('editor').close();
+    render();
+  };
+  byId('undo').onclick = () => {
+    lastChange.forEach(({row,key,before}) => row[key] = before);
+    lastChange = [];
+    byId('status').textContent = 'Se deshizo el último lote de ajustes.';
+    render();
+  };
+
+  function openExtra(title, description, fieldsHtml, storesHtml, save) {
+    byId('extraTitle').textContent = title;
+    byId('extraDescription').textContent = description;
+    byId('extraFields').innerHTML = fieldsHtml;
+    byId('extraFields').hidden = !fieldsHtml;
+    byId('extraStores').innerHTML = storesHtml;
+    byId('extraError').textContent = '';
+    byId('saveExtra').hidden = !save;
+    byId('extraForm').onsubmit = event => {
+      event.preventDefault();
+      if (save && save()) {
+        byId('extras').close();
+        render();
+      }
+    };
+    byId('extras').showModal();
+  }
+
+  function editBenefits(key) {
+    const current = benefits.get(key) || new Map();
+    openExtra('Gestionar beneficios de tiendas', key + '. Elige qué tiendas tendrán beneficio Premium o VIP en esta zona.', '',
+      stores.map(store => `<label>${store.name} · ID ${store.id}<select id="store-${store.id}">
+        <option value="">Sin beneficio</option><option value="premium">Premium</option><option value="vip">VIP</option>
+      </select></label>`).join(''), () => {
+        const choices = stores.map(store => [store.id, byId('store-' + store.id).value]);
+        benefits.set(key, new Map(choices.filter(([,value]) => value)));
+        byId('status').textContent = 'Beneficios actualizados en la maqueta.';
+        return true;
+      });
+    stores.forEach(store => byId('store-' + store.id).value = current.get(store.id) || '');
+  }
+
+  byId('closeExtra').onclick = () => byId('extras').close();
+  byId('tutorial').onclick = () => openExtra('Tutorial de Coberturas',
+    'Filtra y pulsa Editar resultados filtrados para actualizar todo el conjunto. Si solo quieres cambiar algunas coberturas, marca sus casillas y pulsa Editar selección. Revisa los precios antes de aplicar.',
+    '', '', null);
+  byId('addCoverage').onclick = () => openExtra('Agregar cobertura', 'Crea una cobertura de prueba para un courier, una zona y un almacén.',
+    `<label>Courier<select id="newCourier">${couriers.map(name => `<option>${name}</option>`).join('')}</select></label>
+    <label>Zona<select id="newZone">${zones.map(([name],index) => `<option value="${index}">${name}</option>`).join('')}</select></label>
+    <label>Almacén<select id="newWarehouse">${warehouses.map(name => `<option>${name}</option>`).join('')}</select></label>
+    <label>Días disponibles<input id="newDays" type="number" min="0" step="1" value="1" required></label>
+    ${fields.map(([key,label]) => `<label>${label}<input id="new-${key}" type="number" min="0" step="0.01" value="0" required></label>`).join('')}`,
+    '', () => {
+      const [zone,department,province,level] = zones[Number(byId('newZone').value)];
+      const courier = byId('newCourier').value;
+      const warehouse = byId('newWarehouse').value;
+      if (records.some(row => row.courier === courier && row.zone === zone && row.warehouse === warehouse)) {
+        byId('extraError').textContent = 'Esa combinación ya tiene cobertura. Puedes editar sus tarifas desde el listado.';
+        return false;
+      }
+      records.push({id:nextId++, zone,department,province,level,courier,warehouse,
+        days:byId('newDays').valueAsNumber,
+        ...Object.fromEntries(fields.map(([key]) => [key, byId('new-' + key).valueAsNumber]))
+      });
+      byId('resetFilters').click();
+      byId('courier').value = courier;
+      byId('search').value = zone;
+      byId('status').textContent = 'Cobertura agregada en la maqueta.';
+      return true;
+    });
+  render();
+</script>
+</html>
